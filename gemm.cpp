@@ -49,21 +49,54 @@ void gemm_case0(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg buffer)
 
 void gemm_case1(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg buffer)
 {
-  for (reg i = 0; i < m; ++i)
+    for (reg ii = 0; ii < m; ii += 4)
   {
-    for (reg j = 0; j < p; ++j)
+    for (reg jj = 0; jj < p; jj += 4)
     {
-      reg tmpc = 0;
+      // 16 个累加器
+      reg c00 = 0, c01 = 0, c02 = 0, c03 = 0;
+      reg c10 = 0, c11 = 0, c12 = 0, c13 = 0;
+      reg c20 = 0, c21 = 0, c22 = 0, c23 = 0;
+      reg c30 = 0, c31 = 0, c32 = 0, c33 = 0;
       for (reg k = 0; k < n; ++k)
       {
-        reg tmpa = A[i * n + k];
-        reg tmpb = B[k * p + j];
-        tmpc += tmpa * tmpb;
+        // 读 4 个 A 元素 (列 k, 行 ii..ii+3)
+        reg a0 = A[(ii + 0) * n + k];
+        reg a1 = A[(ii + 1) * n + k];
+        reg a2 = A[(ii + 2) * n + k];
+        reg a3 = A[(ii + 3) * n + k];
+        // 读 4 个 B 元素 (行 k, 列 jj..jj+3)
+        reg b0 = B[k * p + (jj + 0)];
+        reg b1 = B[k * p + (jj + 1)];
+        reg b2 = B[k * p + (jj + 2)];
+        reg b3 = B[k * p + (jj + 3)];
+        // 16 次乘加
+        c00 += a0 * b0; c01 += a0 * b1; c02 += a0 * b2; c03 += a0 * b3;
+        c10 += a1 * b0; c11 += a1 * b1; c12 += a1 * b2; c13 += a1 * b3;
+        c20 += a2 * b0; c21 += a2 * b1; c22 += a2 * b2; c23 += a2 * b3;
+        c30 += a3 * b0; c31 += a3 * b1; c32 += a3 * b2; c33 += a3 * b3;
       }
-      C[i * p + j] = tmpc;
+      // 写回 4x4
+      C[(ii + 0) * p + (jj + 0)] = c00;
+      C[(ii + 0) * p + (jj + 1)] = c01;
+      C[(ii + 0) * p + (jj + 2)] = c02;
+      C[(ii + 0) * p + (jj + 3)] = c03;
+      C[(ii + 1) * p + (jj + 0)] = c10;
+      C[(ii + 1) * p + (jj + 1)] = c11;
+      C[(ii + 1) * p + (jj + 2)] = c12;
+      C[(ii + 1) * p + (jj + 3)] = c13;
+      C[(ii + 2) * p + (jj + 0)] = c20;
+      C[(ii + 2) * p + (jj + 1)] = c21;
+      C[(ii + 2) * p + (jj + 2)] = c22;
+      C[(ii + 2) * p + (jj + 3)] = c23;
+      C[(ii + 3) * p + (jj + 0)] = c30;
+      C[(ii + 3) * p + (jj + 1)] = c31;
+      C[(ii + 3) * p + (jj + 2)] = c32;
+      C[(ii + 3) * p + (jj + 3)] = c33;
     }
   }
 }
+
 
 #undef m
 #undef n
@@ -75,21 +108,49 @@ void gemm_case1(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg buffer)
 
 void gemm_case2(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg buffer)
 {
-  for (reg i = 0; i < m; ++i)
+   for (reg ii = 0; ii < m; ii += 4)
   {
-    for (reg j = 0; j < p; ++j)
+    for (reg jj = 0; jj < p; jj += 4)
     {
-      reg tmpc = 0;
+      reg c00 = 0, c01 = 0, c02 = 0, c03 = 0;
+      reg c10 = 0, c11 = 0, c12 = 0, c13 = 0;
+      reg c20 = 0, c21 = 0, c22 = 0, c23 = 0;
+      reg c30 = 0, c31 = 0, c32 = 0, c33 = 0;
       for (reg k = 0; k < n; ++k)
       {
-        reg tmpa = A[i * n + k];
-        reg tmpb = B[k * p + j];
-        tmpc += tmpa * tmpb;
+        reg a0 = A[(ii + 0) * n + k];
+        reg a1 = A[(ii + 1) * n + k];
+        reg a2 = A[(ii + 2) * n + k];
+        reg a3 = A[(ii + 3) * n + k];
+        reg b0 = B[k * p + (jj + 0)];
+        reg b1 = B[k * p + (jj + 1)];
+        reg b2 = B[k * p + (jj + 2)];
+        reg b3 = B[k * p + (jj + 3)];
+        c00 += a0 * b0; c01 += a0 * b1; c02 += a0 * b2; c03 += a0 * b3;
+        c10 += a1 * b0; c11 += a1 * b1; c12 += a1 * b2; c13 += a1 * b3;
+        c20 += a2 * b0; c21 += a2 * b1; c22 += a2 * b2; c23 += a2 * b3;
+        c30 += a3 * b0; c31 += a3 * b1; c32 += a3 * b2; c33 += a3 * b3;
       }
-      C[i * p + j] = tmpc;
+      C[(ii + 0) * p + (jj + 0)] = c00;
+      C[(ii + 0) * p + (jj + 1)] = c01;
+      C[(ii + 0) * p + (jj + 2)] = c02;
+      C[(ii + 0) * p + (jj + 3)] = c03;
+      C[(ii + 1) * p + (jj + 0)] = c10;
+      C[(ii + 1) * p + (jj + 1)] = c11;
+      C[(ii + 1) * p + (jj + 2)] = c12;
+      C[(ii + 1) * p + (jj + 3)] = c13;
+      C[(ii + 2) * p + (jj + 0)] = c20;
+      C[(ii + 2) * p + (jj + 1)] = c21;
+      C[(ii + 2) * p + (jj + 2)] = c22;
+      C[(ii + 2) * p + (jj + 3)] = c23;
+      C[(ii + 3) * p + (jj + 0)] = c30;
+      C[(ii + 3) * p + (jj + 1)] = c31;
+      C[(ii + 3) * p + (jj + 2)] = c32;
+      C[(ii + 3) * p + (jj + 3)] = c33;
     }
   }
 }
+
 
 #undef m
 #undef n
@@ -101,21 +162,84 @@ void gemm_case2(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg buffer)
 
 void gemm_case3(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg buffer)
 {
-  for (reg i = 0; i < m; ++i)
+  for (reg ii = 0; ii < m; ii += 4)
   {
-    for (reg j = 0; j < p; ++j)
+    for (reg jj = 0; jj < p; jj += 4)
     {
-      reg tmpc = 0;
+      reg c00 = 0, c01 = 0, c02 = 0, c03 = 0;
+      reg c10 = 0, c11 = 0, c12 = 0, c13 = 0;
+      reg c20 = 0, c21 = 0, c22 = 0, c23 = 0;
+      reg c30 = 0, c31 = 0, c32 = 0, c33 = 0;
+
       for (reg k = 0; k < n; ++k)
       {
-        reg tmpa = A[i * n + k];
-        reg tmpb = B[k * p + j];
-        tmpc += tmpa * tmpb;
+        reg a0 = A[(ii + 0) * n + k];
+        reg a1 = 0, a2 = 0, a3 = 0;
+        if (ii + 1 < m) a1 = A[(ii + 1) * n + k];
+        if (ii + 2 < m) a2 = A[(ii + 2) * n + k];
+        if (ii + 3 < m) a3 = A[(ii + 3) * n + k];
+
+        reg b0 = B[k * p + (jj + 0)];
+        reg b1 = 0, b2 = 0, b3 = 0;
+        if (jj + 1 < p) b1 = B[k * p + (jj + 1)];
+        if (jj + 2 < p) b2 = B[k * p + (jj + 2)];
+        if (jj + 3 < p) b3 = B[k * p + (jj + 3)];
+
+        c00 += a0 * b0; 
+        if (jj + 1 < p) c01 += a0 * b1; 
+        if (jj + 2 < p) c02 += a0 * b2; 
+        if (jj + 3 < p) c03 += a0 * b3;
+
+        if (ii + 1 < m) {
+          c10 += a1 * b0; 
+          if (jj + 1 < p) c11 += a1 * b1; 
+          if (jj + 2 < p) c12 += a1 * b2; 
+          if (jj + 3 < p) c13 += a1 * b3;
+        }
+        if (ii + 2 < m) {
+          c20 += a2 * b0; 
+          if (jj + 1 < p) c21 += a2 * b1; 
+          if (jj + 2 < p) c22 += a2 * b2; 
+          if (jj + 3 < p) c23 += a2 * b3;
+        }
+        if (ii + 3 < m) {
+          c30 += a3 * b0; 
+          if (jj + 1 < p) c31 += a3 * b1; 
+          if (jj + 2 < p) c32 += a3 * b2; 
+          if (jj + 3 < p) c33 += a3 * b3;
+        }
       }
-      C[i * p + j] = tmpc;
+
+      C[(ii + 0) * p + (jj + 0)] = c00;
+      if (jj + 1 < p) C[(ii + 0) * p + (jj + 1)] = c01;
+      if (jj + 2 < p) C[(ii + 0) * p + (jj + 2)] = c02;
+      if (jj + 3 < p) C[(ii + 0) * p + (jj + 3)] = c03;
+
+      if (ii + 1 < m) {
+        C[(ii + 1) * p + (jj + 0)] = c10;
+        if (jj + 1 < p) C[(ii + 1) * p + (jj + 1)] = c11;
+        if (jj + 2 < p) C[(ii + 1) * p + (jj + 2)] = c12;
+        if (jj + 3 < p) C[(ii + 1) * p + (jj + 3)] = c13;
+      }
+      if (ii + 2 < m) {
+        C[(ii + 2) * p + (jj + 0)] = c20;
+        if (jj + 1 < p) C[(ii + 2) * p + (jj + 1)] = c21;
+        if (jj + 2 < p) C[(ii + 2) * p + (jj + 2)] = c22;
+        if (jj + 3 < p) C[(ii + 2) * p + (jj + 3)] = c23;
+      }
+      if (ii + 3 < m) {
+        C[(ii + 3) * p + (jj + 0)] = c30;
+        if (jj + 1 < p) C[(ii + 3) * p + (jj + 1)] = c31;
+        if (jj + 2 < p) C[(ii + 3) * p + (jj + 2)] = c32;
+        if (jj + 3 < p) C[(ii + 3) * p + (jj + 3)] = c33;
+      }
     }
   }
 }
+
+
+
+
 
 #undef m
 #undef n
