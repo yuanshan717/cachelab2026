@@ -53,30 +53,27 @@ void gemm_case1(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg buffer)
   {
     for (reg jj = 0; jj < p; jj += 4)
     {
-      // 16 个累加器
       reg c00 = 0, c01 = 0, c02 = 0, c03 = 0;
       reg c10 = 0, c11 = 0, c12 = 0, c13 = 0;
       reg c20 = 0, c21 = 0, c22 = 0, c23 = 0;
       reg c30 = 0, c31 = 0, c32 = 0, c33 = 0;
       for (reg k = 0; k < n; ++k)
       {
-        // 读 4 个 A 元素 (列 k, 行 ii..ii+3)
         reg a0 = A[(ii + 0) * n + k];
         reg a1 = A[(ii + 1) * n + k];
         reg a2 = A[(ii + 2) * n + k];
         reg a3 = A[(ii + 3) * n + k];
-        // 读 4 个 B 元素 (行 k, 列 jj..jj+3)
         reg b0 = B[k * p + (jj + 0)];
         reg b1 = B[k * p + (jj + 1)];
         reg b2 = B[k * p + (jj + 2)];
         reg b3 = B[k * p + (jj + 3)];
-        // 16 次乘加
+
         c00 += a0 * b0; c01 += a0 * b1; c02 += a0 * b2; c03 += a0 * b3;
         c10 += a1 * b0; c11 += a1 * b1; c12 += a1 * b2; c13 += a1 * b3;
         c20 += a2 * b0; c21 += a2 * b1; c22 += a2 * b2; c23 += a2 * b3;
         c30 += a3 * b0; c31 += a3 * b1; c32 += a3 * b2; c33 += a3 * b3;
       }
-      // 写回 4x4
+
       C[(ii + 0) * p + (jj + 0)] = c00;
       C[(ii + 0) * p + (jj + 1)] = c01;
       C[(ii + 0) * p + (jj + 2)] = c02;
@@ -236,11 +233,6 @@ void gemm_case3(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg buffer)
     }
   }
 }
-
-
-
-
-
 #undef m
 #undef n
 #undef p
