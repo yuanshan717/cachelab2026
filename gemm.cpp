@@ -157,78 +157,85 @@ void gemm_case2(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg buffer)
 #define n case3_n
 #define p case3_p
 
-void gemm_case3(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg buffer)
+void gemm_case3(ptr_reg A, ptr_reg B, ptr_reg C, ptr_reg /*buffer*/)
 {
-  for (reg ii = 0; ii < m; ii += 4)
+  for (reg jj = 0; jj < p; jj += 7)
   {
-    for (reg jj = 0; jj < p; jj += 4)
+    reg columns = p - jj;
+    if (columns > 7) columns = 7;
+
+    for (reg ii = 0; ii < m; ii += 3)
     {
-      reg c00 = 0, c01 = 0, c02 = 0, c03 = 0;
-      reg c10 = 0, c11 = 0, c12 = 0, c13 = 0;
-      reg c20 = 0, c21 = 0, c22 = 0, c23 = 0;
-      reg c30 = 0, c31 = 0, c32 = 0, c33 = 0;
+      reg c00=0, c01=0, c02=0, c03=0, c04=0, c05=0, c06=0;
+      reg c10=0, c11=0, c12=0, c13=0, c14=0, c15=0, c16=0;
+      reg c20=0, c21=0, c22=0, c23=0, c24=0, c25=0, c26=0;
 
-      for (reg k = 0; k < n; ++k)
+      reg a0, a1, a2;
+      reg b;
+
+      reg step = (ii % 6 == 0) ? 1 : -1;
+
+      if (step == 1)
       {
-        reg a0 = A[(ii + 0) * n + k];
-        reg a1 = 0, a2 = 0, a3 = 0;
-        if (ii + 1 < m) a1 = A[(ii + 1) * n + k];
-        if (ii + 2 < m) a2 = A[(ii + 2) * n + k];
-        if (ii + 3 < m) a3 = A[(ii + 3) * n + k];
+        for (reg k = 0; k < n; ++k)
+        {
+          a0 = A[(ii + 0) * n + k];
+          a1 = (ii + 1 < m) ? A[(ii + 1) * n + k] : 0;
+          a2 = (ii + 2 < m) ? A[(ii + 2) * n + k] : 0;
 
-        reg b0 = B[k * p + (jj + 0)];
-        reg b1 = 0, b2 = 0, b3 = 0;
-        if (jj + 1 < p) b1 = B[k * p + (jj + 1)];
-        if (jj + 2 < p) b2 = B[k * p + (jj + 2)];
-        if (jj + 3 < p) b3 = B[k * p + (jj + 3)];
-
-        c00 += a0 * b0; 
-        if (jj + 1 < p) c01 += a0 * b1; 
-        if (jj + 2 < p) c02 += a0 * b2; 
-        if (jj + 3 < p) c03 += a0 * b3;
-
-        if (ii + 1 < m) {
-          c10 += a1 * b0; 
-          if (jj + 1 < p) c11 += a1 * b1; 
-          if (jj + 2 < p) c12 += a1 * b2; 
-          if (jj + 3 < p) c13 += a1 * b3;
+          b = B[k * p + jj + 0]; c00 += a0 * b; c10 += a1 * b; c20 += a2 * b;
+          if (columns > 1) { b = B[k * p + jj + 1]; c01 += a0 * b; c11 += a1 * b; c21 += a2 * b; }
+          if (columns > 2) { b = B[k * p + jj + 2]; c02 += a0 * b; c12 += a1 * b; c22 += a2 * b; }
+          if (columns > 3) { b = B[k * p + jj + 3]; c03 += a0 * b; c13 += a1 * b; c23 += a2 * b; }
+          if (columns > 4) { b = B[k * p + jj + 4]; c04 += a0 * b; c14 += a1 * b; c24 += a2 * b; }
+          if (columns > 5) { b = B[k * p + jj + 5]; c05 += a0 * b; c15 += a1 * b; c25 += a2 * b; }
+          if (columns > 6) { b = B[k * p + jj + 6]; c06 += a0 * b; c16 += a1 * b; c26 += a2 * b; }
         }
-        if (ii + 2 < m) {
-          c20 += a2 * b0; 
-          if (jj + 1 < p) c21 += a2 * b1; 
-          if (jj + 2 < p) c22 += a2 * b2; 
-          if (jj + 3 < p) c23 += a2 * b3;
-        }
-        if (ii + 3 < m) {
-          c30 += a3 * b0; 
-          if (jj + 1 < p) c31 += a3 * b1; 
-          if (jj + 2 < p) c32 += a3 * b2; 
-          if (jj + 3 < p) c33 += a3 * b3;
+      }
+      else
+      {
+        for (reg k = n - 1; k >= 0; --k)
+        {
+          a0 = A[(ii + 0) * n + k];
+          a1 = (ii + 1 < m) ? A[(ii + 1) * n + k] : 0;
+          a2 = (ii + 2 < m) ? A[(ii + 2) * n + k] : 0;
+
+          b = B[k * p + jj + 0]; c00 += a0 * b; c10 += a1 * b; c20 += a2 * b;
+          if (columns > 1) { b = B[k * p + jj + 1]; c01 += a0 * b; c11 += a1 * b; c21 += a2 * b; }
+          if (columns > 2) { b = B[k * p + jj + 2]; c02 += a0 * b; c12 += a1 * b; c22 += a2 * b; }
+          if (columns > 3) { b = B[k * p + jj + 3]; c03 += a0 * b; c13 += a1 * b; c23 += a2 * b; }
+          if (columns > 4) { b = B[k * p + jj + 4]; c04 += a0 * b; c14 += a1 * b; c24 += a2 * b; }
+          if (columns > 5) { b = B[k * p + jj + 5]; c05 += a0 * b; c15 += a1 * b; c25 += a2 * b; }
+          if (columns > 6) { b = B[k * p + jj + 6]; c06 += a0 * b; c16 += a1 * b; c26 += a2 * b; }
         }
       }
 
-      C[(ii + 0) * p + (jj + 0)] = c00;
-      if (jj + 1 < p) C[(ii + 0) * p + (jj + 1)] = c01;
-      if (jj + 2 < p) C[(ii + 0) * p + (jj + 2)] = c02;
-      if (jj + 3 < p) C[(ii + 0) * p + (jj + 3)] = c03;
+      C[(ii + 0) * p + jj + 0] = c00;
+      if (columns > 1) C[(ii + 0) * p + jj + 1] = c01;
+      if (columns > 2) C[(ii + 0) * p + jj + 2] = c02;
+      if (columns > 3) C[(ii + 0) * p + jj + 3] = c03;
+      if (columns > 4) C[(ii + 0) * p + jj + 4] = c04;
+      if (columns > 5) C[(ii + 0) * p + jj + 5] = c05;
+      if (columns > 6) C[(ii + 0) * p + jj + 6] = c06;
 
       if (ii + 1 < m) {
-        C[(ii + 1) * p + (jj + 0)] = c10;
-        if (jj + 1 < p) C[(ii + 1) * p + (jj + 1)] = c11;
-        if (jj + 2 < p) C[(ii + 1) * p + (jj + 2)] = c12;
-        if (jj + 3 < p) C[(ii + 1) * p + (jj + 3)] = c13;
+        C[(ii + 1) * p + jj + 0] = c10;
+        if (columns > 1) C[(ii + 1) * p + jj + 1] = c11;
+        if (columns > 2) C[(ii + 1) * p + jj + 2] = c12;
+        if (columns > 3) C[(ii + 1) * p + jj + 3] = c13;
+        if (columns > 4) C[(ii + 1) * p + jj + 4] = c14;
+        if (columns > 5) C[(ii + 1) * p + jj + 5] = c15;
+        if (columns > 6) C[(ii + 1) * p + jj + 6] = c16;
       }
+
       if (ii + 2 < m) {
-        C[(ii + 2) * p + (jj + 0)] = c20;
-        if (jj + 1 < p) C[(ii + 2) * p + (jj + 1)] = c21;
-        if (jj + 2 < p) C[(ii + 2) * p + (jj + 2)] = c22;
-        if (jj + 3 < p) C[(ii + 2) * p + (jj + 3)] = c23;
-      }
-      if (ii + 3 < m) {
-        C[(ii + 3) * p + (jj + 0)] = c30;
-        if (jj + 1 < p) C[(ii + 3) * p + (jj + 1)] = c31;
-        if (jj + 2 < p) C[(ii + 3) * p + (jj + 2)] = c32;
-        if (jj + 3 < p) C[(ii + 3) * p + (jj + 3)] = c33;
+        C[(ii + 2) * p + jj + 0] = c20;
+        if (columns > 1) C[(ii + 2) * p + jj + 1] = c21;
+        if (columns > 2) C[(ii + 2) * p + jj + 2] = c22;
+        if (columns > 3) C[(ii + 2) * p + jj + 3] = c23;
+        if (columns > 4) C[(ii + 2) * p + jj + 4] = c24;
+        if (columns > 5) C[(ii + 2) * p + jj + 5] = c25;
+        if (columns > 6) C[(ii + 2) * p + jj + 6] = c26;
       }
     }
   }
